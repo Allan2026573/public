@@ -4,7 +4,7 @@ NextGen ATLAS AI - FastAPI Main Application.
 import os
 import uuid
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -65,10 +65,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS for local development
+# CORS - restrict to localhost for local deployment safety
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -107,14 +107,24 @@ async def root():
 # ============================================================
 # SETTINGS ENDPOINTS
 # ============================================================
+def _mask_secret(value: Optional[str]) -> Optional[str]:
+    """Return masked version of secret for safe display."""
+    if not value:
+        return None
+    if len(value) <= 8:
+        return "••••••••"
+    return value[:4] + "••••••••" + value[-4:]
+
+
 @app.get("/api/settings", response_model=SettingsResponse)
 async def get_settings_api(settings: Settings = Depends(get_settings)):
     return SettingsResponse(
-        gemini_api_key=settings.gemini_api_key,
-        tavily_api_key=settings.tavily_api_key,
+        gemini_api_key=_mask_secret(settings.gemini_api_key),
+        tavily_api_key=_mask_secret(settings.tavily_api_key),
         smtp_host=settings.smtp_host,
         smtp_port=settings.smtp_port,
         smtp_username=settings.smtp_username,
+        smtp_password=_mask_secret(settings.smtp_password),
         smtp_from_email=settings.smtp_from_email,
         live_research_mode=settings.live_research_mode,
     )
@@ -161,11 +171,12 @@ async def update_settings(
     db.commit()
     
     return SettingsResponse(
-        gemini_api_key=settings.gemini_api_key,
-        tavily_api_key=settings.tavily_api_key,
+        gemini_api_key=_mask_secret(settings.gemini_api_key),
+        tavily_api_key=_mask_secret(settings.tavily_api_key),
         smtp_host=settings.smtp_host,
         smtp_port=settings.smtp_port,
         smtp_username=settings.smtp_username,
+        smtp_password=_mask_secret(settings.smtp_password),
         smtp_from_email=settings.smtp_from_email,
         live_research_mode=settings.live_research_mode,
     )
@@ -521,7 +532,7 @@ async def mark_draft_sent(
         id=str(uuid.uuid4())[:8],
         organization_id=draft.organization_id,
         outreach_draft_id=draft.id,
-        due_date=datetime.now(timezone.utc).replace(day=datetime.now().day + 7),
+        due_date=datetime.now(timezone.utc) + timedelta(days=7),
         recommended_strategy="Follow up if no response in 7 days",
         draft_followup_text="Following up on my previous message...",
         status=FollowUpStatus.PENDING,

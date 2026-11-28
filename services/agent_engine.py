@@ -4,8 +4,9 @@ ATLAS 10-Step Autonomous Workflow Engine.
 import uuid
 import json
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session
 
@@ -530,7 +531,7 @@ class AgentEngine:
                 id=str(uuid.uuid4())[:8],
                 organization_id=org.id,
                 outreach_draft_id=email_outreach.id if email_draft.get("body_text") else linkedin_outreach.id,
-                due_date=datetime.now(timezone.utc).replace(day=datetime.now().day + 7),
+                due_date=datetime.now(timezone.utc) + timedelta(days=7),
                 recommended_strategy="Gentle follow-up with additional value/insight",
                 draft_followup_text=f"Following up on my previous note about {org_data['name']}. Since we last spoke, we've helped similar organizations with [relevant capability]. Happy to share a brief case study if useful.",
                 status=FollowUpStatus.PENDING,

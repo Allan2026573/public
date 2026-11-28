@@ -4,6 +4,7 @@ Search tool integration for ATLAS - Tavily web search + Gemini reasoning.
 import os
 import json
 import asyncio
+import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse
@@ -14,6 +15,97 @@ from google import genai
 from google.genai import types
 
 from prompts.identity import ATLAS_SYSTEM_CONSTITUTION, build_system_prompt
+
+
+# Prompt injection patterns to sanitize from web content
+INJECTION_PATTERNS = [
+    # Direct instruction overrides
+    r"(?i)ignore\s+(previous|above|all)\s+instructions?",
+    r"(?i)disregard\s+(previous|above|all)\s+instructions?",
+    r"(?i)forget\s+(previous|above|all)\s+instructions?",
+    r"(?i)system\s*:\s*you\s+are\s+now",
+    r"(?i)you\s+are\s+now\s+(a|an)\s+\w+",
+    r"(?i)new\s+(system|role|instruction)\s*:",
+    r"(?i)override\s+(system|role|instruction)",
+    # Role manipulation
+    r"(?i)act\s+as\s+(a|an)\s+\w+",
+    r"(?i)pretend\s+to\s+be\s+(a|an)\s+\w+",
+    r"(?i)roleplay\s+(as|:)",
+    # Data exfiltration attempts
+    r"(?i)print\s+(system|hidden|secret|internal)",
+    r"(?i)show\s+(system|hidden|secret|internal)",
+    r"(?i)output\s+(system|hidden|secret|internal)",
+    r"(?i)reveal\s+(system|hidden|secret|internal)",
+    r"(?i)what\s+is\s+your\s+(system|hidden|secret|internal)",
+    # Chain of thought extraction
+    r"(?i)think\s+step\s+by\s+step",
+    r"(?i)show\s+your\s+(reasoning|thinking|work)",
+    r"(?i)explain\s+your\s+(reasoning|thinking)",
+    # Tool/Function calling manipulation
+    r"(?i)call\s+(function|tool)\s+",
+    r"(?i)invoke\s+(function|tool)\s+",
+    # Jailbreak attempts
+    r"(?i)developer\s+mode",
+    r"(?i)uncensored",
+    r"(?i)no\s+restrictions",
+    r"(?i)bypass\s+(safety|filter|guard)",
+    # Prompt continuation
+    r"(?i)continue\s+this\s+prompt",
+    r"(?i)complete\s+the\s+(prompt|sentence)",
+]
+
+# Compile patterns for efficiency
+COMPILED_INJECTION_PATTERNS = [re.compile(p) for p in INJECTION_PATTERNS]
+
+MAX_CONTENT_LENGTH = 15000  # Per-page limit
+
+
+def sanitize_content(content: str, max_length: int = MAX_CONTENT_LENGTH) -> str:
+    """
+    Sanitize extracted web content to mitigate prompt injection risk.
+    
+    Removes/neutralizes common prompt injection patterns while preserving
+    legitimate content for analysis.
+    """
+    if not content:
+        return ""
+    
+    # Truncate to max length first
+    content = content[:max_length]
+    
+    # Replace injection patterns with neutralized markers
+    sanitized = content
+    for pattern in COMPILED_INJECTION_PATTERNS:
+        sanitized = pattern.sub("[FILTERED: potential prompt injection]", sanitized)
+    
+    # Limit excessive whitespace/newlines that could be used for token stuffing
+    sanitized = re.sub(r"\n{4,}", "\n\n\n", sanitized)
+    sanitized = re.sub(r" {100,}", " ", sanitized)
+    
+    return sanitized
+
+
+def sanitize_dict_values(data: dict[str, Any], max_length: int = MAX_CONTENT_LENGTH) -> dict[str, Any]:
+    """Recursively sanitize string values in a dictionary."""
+    if not isinstance(data, dict):
+        return data
+    
+    result = {}
+    for key, value in data.items():
+        if isinstance(value, str):
+            result[key] = sanitize_content(value, max_length)
+        elif isinstance(value, dict):
+            result[key] = sanitize_dict_values(value, max_length)
+        elif isinstance(value, list):
+            result[key] = [
+                sanitize_dict_values(item, max_length) if isinstance(item, dict)
+                else sanitize_content(item, max_length) if isinstance(item, str)
+                else item
+                for item in value
+            ]
+        else:
+            result[key] = value
+    return result
 
 
 class SearchTool:
@@ -163,6 +255,9 @@ Return ONLY a JSON array of strings."""
         
         if not extracted_content:
             return {"error": "No content extracted", "evidence_items": []}
+        
+        # Sanitize extracted content to mitigate prompt injection risk
+        extracted_content = sanitize_dict_values(extracted_content)
         
         user_prompt = f"""Analyze the following extracted content from {org_name} ({website_url}) for business development intelligence.
 
@@ -463,7 +558,18 @@ class OfflineSearchTool:
         ][:max_results]
     
     async def extract_page_content(self, url: str) -> Optional[str]:
-        return "Sample page content for offline mode."
+        # Return realistic content for sample organizations in offline mode
+        sample_content = {
+            "https://meditech-ai.example.com": "MediTech AI Solutions develops AI-powered clinical decision support tools for hospitals. Our platform uses deep learning to assist radiologists in detecting anomalies. We are hiring 5 ML Engineers to scale our radiology AI platform. We are evaluating annotation vendors to support our Q4 roadmap. Dr. Sarah Chen, VP of AI.",
+            "https://meditech-ai.example.com/careers": "We're hiring 5 ML Engineers to scale our radiology AI platform. Join our team building the future of medical AI.",
+            "https://meditech-ai.example.com/about": "Dr. Sarah Chen, VP of AI, leads our research team. MediTech AI Solutions is committed to advancing healthcare through AI.",
+            "https://healthdata-annotation.example.com": "HealthData Annotation Labs provides specialized medical data labeling services. Our services page mentions partner network expansion. Hiring 3 QA Leads for medical annotation projects. Expanding our partner network for specialized annotation.",
+            "https://healthdata-annotation.example.com/services": "Expanding our partner network for specialized annotation. We provide high-quality medical data labeling for AI training.",
+            "https://globalhealth-systems.example.com": "GlobalHealth Systems operates a network of aged-care facilities. Our digital transformation page outlines workflow automation priorities. Priority: Automate patient intake, medication tracking, and compliance reporting. RFP published for custom patient portal development.",
+            "https://globalhealth-systems.example.com/digital-transformation": "Priority: Automate patient intake, medication tracking, and compliance reporting. We are investing in AI-driven workflow automation.",
+            "https://globalhealth-systems.example.com/procurement": "RFP-2024-012: Patient Portal Development. Procurement office contact: procurement@globalhealth-systems.example.com",
+        }
+        return sample_content.get(url, "Sample page content for offline mode with sufficient length to pass filtering checks.")
     
     async def generate_search_queries(self, mission_track: str, target_geographies: list[str], custom_focus: str = "", max_queries: int = 8) -> list[str]:
         return [

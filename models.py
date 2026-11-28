@@ -97,6 +97,8 @@ class MissionCreate(BaseModel):
 
 
 class MissionResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     workspace_id: str
     title: str
@@ -129,6 +131,8 @@ class OrganizationCreate(BaseModel):
 
 
 class OrganizationResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     workspace_id: str
     mission_id: str
@@ -159,6 +163,8 @@ class EvidenceItemCreate(BaseModel):
 
 
 class EvidenceItemResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     organization_id: str
     epistemic_category: EpistemicCategory
@@ -180,6 +186,8 @@ class ContactCreate(BaseModel):
 
 
 class ContactResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     organization_id: str
     full_name: str
@@ -203,6 +211,8 @@ class OpportunityCreate(BaseModel):
 
 
 class OpportunityResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     organization_id: str
     title: str
@@ -228,6 +238,8 @@ class OutreachDraftCreate(BaseModel):
 
 
 class OutreachDraftResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     organization_id: str
     opportunity_id: str
@@ -253,6 +265,8 @@ class FollowUpCreate(BaseModel):
 
 
 class FollowUpResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     organization_id: str
     outreach_draft_id: str
@@ -272,6 +286,8 @@ class AuditLogCreate(BaseModel):
 
 
 class AuditLogResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
     id: str
     workspace_id: str
     actor: ActorType
@@ -299,6 +315,7 @@ class SettingsResponse(BaseModel):
     smtp_host: Optional[str] = None
     smtp_port: Optional[int] = None
     smtp_username: Optional[str] = None
+    smtp_password: Optional[str] = None
     smtp_from_email: Optional[str] = None
     live_research_mode: bool = True
 
