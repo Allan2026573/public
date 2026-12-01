@@ -550,7 +550,12 @@ class OfflineSearchTool:
         ]
     
     async def search_web(self, query: str, max_results: int = 10, **kwargs) -> list[dict[str, Any]]:
-        """Return sample search results."""
+        """Return sample search results. In offline mode, queries are acknowledged but results are fixed samples."""
+        # Log that query was received (for audit trail)
+        print(f"[OfflineSearchTool] Received query: {query[:100]}")
+        
+        # Return fixed sample data (offline mode cannot execute real searches)
+        # Note: Custom queries are acknowledged but cannot change offline results
         return [
             {"url": "https://meditech-ai.example.com", "title": "MediTech AI Solutions - Healthcare AI", "content": "Leading healthcare AI company...", "score": 0.95},
             {"url": "https://healthdata-annotation.example.com", "title": "HealthData Annotation Labs", "content": "Specialized medical data labeling...", "score": 0.90},

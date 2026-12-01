@@ -132,7 +132,8 @@ class AgentEngine:
         """Step 2: Generate queries and execute live web discovery."""
         self._update_progress(2, "Generating search queries and discovering organizations")
         
-        # Generate search queries
+        # Generate search queries - use custom if provided, otherwise generate
+        used_custom_queries = bool(self.mission.search_queries)
         if self.mission.search_queries:
             queries = self.mission.search_queries
         else:
@@ -182,6 +183,7 @@ class AgentEngine:
             self.mission.id,
             {
                 "queries_used": queries,
+                "queries_source": "custom" if used_custom_queries else "fallback",
                 "total_results": len(all_results),
                 "unique_organizations": len(candidates),
                 "candidates": [{"name": c["name"], "domain": c["domain"]} for c in candidates],
@@ -638,6 +640,7 @@ class AgentEngine:
                     }
                     for o in drafted
                 ],
+                "queries_source": "custom" if self.mission.search_queries else "fallback",
                 "note": "Raw search volume and discovery metrics are distinct from qualified leads. Only organizations with verified_fact evidence and outsourcing fit reasoning are advanced to approval queue.",
             }
         )
