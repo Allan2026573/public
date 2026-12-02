@@ -43,6 +43,7 @@ class MissionStatus(PyEnum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    LIVE_RESEARCH_FAILED = "live_research_failed"
 
 
 class OrganizationStage(PyEnum):

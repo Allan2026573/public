@@ -17,7 +17,7 @@ from database import (
     ContactType, OutreachChannel, ApprovalStatus, FollowUpStatus,
     ActorType, MissionTrack,
 )
-from services.search_tool import create_search_tool, SearchTool, OfflineSearchTool
+from services.search_tool import create_search_tool, SearchTool, OfflineSearchTool, ResearchError
 from prompts.identity import build_system_prompt, get_compliance_footer
 
 
@@ -83,6 +83,28 @@ class AgentEngine:
             self.mission.completed_at = datetime.now(timezone.utc)
             self.db.commit()
             
+        except ResearchError as e:
+            # Live research failed - mark with specific status and detailed error
+            self.mission.status = MissionStatus.LIVE_RESEARCH_FAILED
+            self.mission.error_message = f"[{e.provider.upper()} {e.error_type.upper()}] {str(e)}"
+            self.mission.progress_step = 0
+            self.db.commit()
+            
+            # Log detailed audit entry
+            self._log_audit(
+                "live_research_failed",
+                "mission",
+                self.mission.id,
+                {
+                    "error_type": e.error_type,
+                    "provider": e.provider,
+                    "message": str(e),
+                    "details": e.details,
+                }
+            )
+            # Don't re-raise - we've handled it
+            return
+            
         except Exception as e:
             self.mission.status = MissionStatus.FAILED
             self.mission.error_message = str(e)
@@ -137,17 +159,29 @@ class AgentEngine:
         if self.mission.search_queries:
             queries = self.mission.search_queries
         else:
-            queries = await self.search_tool.generate_search_queries(
-                self.mission.mission_track.value,
-                self.mission.target_geographies,
-                "",
-                max_queries=8,
-            )
+            try:
+                queries = await self.search_tool.generate_search_queries(
+                    self.mission.mission_track.value,
+                    self.mission.target_geographies,
+                    "",
+                    max_queries=8,
+                )
+            except ResearchError:
+                raise
+            except Exception as e:
+                from services.search_tool import classify_gemini_error
+                raise classify_gemini_error(e)
         
         # Execute searches
         all_results = []
         for query in queries:
-            results = await self.search_tool.search_web(query, max_results=10)
+            try:
+                results = await self.search_tool.search_web(query, max_results=10)
+            except ResearchError:
+                raise
+            except Exception as e:
+                from services.search_tool import classify_tavily_error
+                raise classify_tavily_error(e)
             all_results.extend(results)
         
         # Deduplicate by domain
@@ -228,7 +262,15 @@ class AgentEngine:
                 continue
             
             # Try to extract content to verify it's a real company site
-            content = await self.search_tool.extract_page_content(cand["website_url"])
+            try:
+                content = await self.search_tool.extract_page_content(cand["website_url"])
+            except ResearchError:
+                raise
+            except Exception as e:
+                # Wrap unexpected errors
+                from services.search_tool import classify_tavily_error
+                raise classify_tavily_error(e)
+            
             if content and len(content) > 200:
                 cand["extracted_content"] = content[:5000]
                 filtered.append(cand)
@@ -273,6 +315,8 @@ class AgentEngine:
                         print(f"Dropping {cand['name']}: no verified facts")
                 else:
                     print(f"Dropping {cand['name']}: analysis failed or no evidence")
+            except ResearchError:
+                raise
             except Exception as e:
                 print(f"Error analyzing {cand['name']}: {e}")
         
@@ -372,11 +416,17 @@ class AgentEngine:
         self._update_progress(7, "Finding decision makers and contact channels")
         
         for org in scored:
-            contacts = await self.search_tool.find_decision_makers(
-                org["name"],
-                org["website_url"],
-                org["domain"],
-            )
+            try:
+                contacts = await self.search_tool.find_decision_makers(
+                    org["name"],
+                    org["website_url"],
+                    org["domain"],
+                )
+            except ResearchError:
+                raise
+            except Exception as e:
+                from services.search_tool import classify_gemini_error
+                raise classify_gemini_error(e)
             org["contacts"] = contacts
         
         self._log_audit(
@@ -403,14 +453,20 @@ class AgentEngine:
             verified_facts = [e["claim_text"] for e in evidence_items if e.get("epistemic_category") == "verified_fact"]
             evidence_summary = "; ".join(verified_facts[:3])
             
-            draft = await self.search_tool.draft_outreach(
-                org["name"],
-                org.get("description_verified", ""),
-                evidence_summary,
-                org.get("recommended_nextgen_division", "managed_remote_workforce"),
-                org.get("contacts", []),
-                self.mission.mission_track.value,
-            )
+            try:
+                draft = await self.search_tool.draft_outreach(
+                    org["name"],
+                    org.get("description_verified", ""),
+                    evidence_summary,
+                    org.get("recommended_nextgen_division", "managed_remote_workforce"),
+                    org.get("contacts", []),
+                    self.mission.mission_track.value,
+                )
+            except ResearchError:
+                raise
+            except Exception as e:
+                from services.search_tool import classify_gemini_error
+                raise classify_gemini_error(e)
             org["outreach_draft"] = draft
         
         self._log_audit(

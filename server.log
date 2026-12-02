@@ -1,70 +1,58 @@
-INFO:     Started server process [436]
+INFO:     Started server process [368]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 ATLAS AI initialized. Database ready at ./data/atlas.db
-INFO:     127.0.0.1:46882 - "GET /api/kpi HTTP/1.1" 200 OK
-INFO:     127.0.0.1:46884 - "POST /api/missions HTTP/1.1" 200 OK
-[Mission 5a46cfe8] Step 1: Parsing mission objective
-[Mission 5a46cfe8] Step 2: Generating search queries and discovering organizations
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-[Mission 5a46cfe8] Step 3: Filtering and inspecting organization websites
-[Mission 5a46cfe8] Step 4: Extracting and classifying evidence
-[Mission 5a46cfe8] Step 5: Analyzing outsourcing fit and opportunity alignment
-[Mission 5a46cfe8] Step 6: Calculating lead scores
-[Mission 5a46cfe8] Step 7: Finding decision makers and contact channels
-[Mission 5a46cfe8] Step 8: Drafting personalized outreach
-[Mission 5a46cfe8] Step 9: Queuing drafts for approval
-[Mission 5a46cfe8] Step 10: Writing final audit log
-INFO:     127.0.0.1:60788 - "GET /health HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:56768 - "GET /api/missions/5a46cfe8/progress HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51030 - "GET /api/organizations?mission_id=5a46cfe8 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51038 - "GET /api/audit-logs?limit=15 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:41774 - "GET /health HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:41780 - "POST /api/missions HTTP/1.1" 200 OK
-[Mission 90edfdb0] Step 1: Parsing mission objective
-[Mission 90edfdb0] Step 2: Generating search queries and discovering organizations
-Query generation error: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'API key not valid. Please pass a valid API key.', 'status': 'INVALID_ARGUMENT', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'API_KEY_INVALID', 'domain': 'googleapis.com', 'metadata': {'service': 'generativelanguage.googleapis.com'}}, {'@type': 'type.googleapis.com/google.rpc.LocalizedMessage', 'locale': 'en-US', 'message': 'API key not valid. Please pass a valid API key.'}]}}
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-Tavily search error: Unauthorized: missing or invalid API key.
-[Mission 90edfdb0] Step 3: Filtering and inspecting organization websites
-[Mission 90edfdb0] Step 4: Extracting and classifying evidence
-[Mission 90edfdb0] Step 5: Analyzing outsourcing fit and opportunity alignment
-[Mission 90edfdb0] Step 6: Calculating lead scores
-[Mission 90edfdb0] Step 7: Finding decision makers and contact channels
-[Mission 90edfdb0] Step 8: Drafting personalized outreach
-[Mission 90edfdb0] Step 9: Queuing drafts for approval
-[Mission 90edfdb0] Step 10: Writing final audit log
-INFO:     127.0.0.1:35532 - "GET /api/missions/90edfdb0/progress HTTP/1.1" 200 OK
-INFO:     127.0.0.1:35548 - "GET /health HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:35558 - "GET /api/organizations?mission_id=90edfdb0 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:35570 - "GET /api/audit-logs?limit=10 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38590 - "POST /api/settings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:38604 - "POST /api/missions HTTP/1.1" 200 OK
-[Mission 2e0bcff2] Step 1: Parsing mission objective
-[Mission 2e0bcff2] Step 2: Generating search queries and discovering organizations
-[Mission 2e0bcff2] Step 3: Filtering and inspecting organization websites
-[Mission 2e0bcff2] Step 4: Extracting and classifying evidence
-[Mission 2e0bcff2] Step 5: Analyzing outsourcing fit and opportunity alignment
-[Mission 2e0bcff2] Step 6: Calculating lead scores
-[Mission 2e0bcff2] Step 7: Finding decision makers and contact channels
-[Mission 2e0bcff2] Step 8: Drafting personalized outreach
-[Mission 2e0bcff2] Step 9: Queuing drafts for approval
-[Mission 2e0bcff2] Step 10: Writing final audit log
-INFO:     127.0.0.1:54160 - "GET /health HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:54162 - "GET /api/missions/2e0bcff2/progress HTTP/1.1" 200 OK
-INFO:     127.0.0.1:42916 - "GET /api/organizations?mission_id=2e0bcff2 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:42920 - "GET /api/organizations/768be22f/evidence HTTP/1.1" 200 OK
-INFO:     127.0.0.1:42926 - "GET /api/organizations/768be22f/contacts HTTP/1.1" 200 OK
-INFO:     127.0.0.1:42934 - "GET /api/outreach-drafts?status=pending_approval HTTP/1.1" 200 OK
-INFO:     127.0.0.1:47404 - "GET /api/report HTTP/1.1" 200 OK
-INFO:     127.0.0.1:59572 - "GET /health HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:47032 - "GET /health HTTP/1.1" 404 Not Found
-INFO:     127.0.0.1:49406 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:47138 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:47146 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46868 - "POST /api/missions HTTP/1.1" 200 OK
+[Mission 7c32aac2] Step 1: Parsing mission objective
+[Mission 7c32aac2] Step 2: Generating search queries and discovering organizations
+INFO:     127.0.0.1:42212 - "GET /api/missions/7c32aac2/progress HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42222 - "GET /api/missions/7c32aac2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42232 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:42248 - "GET /api/audit-logs?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43538 - "POST /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43554 - "POST /api/missions HTTP/1.1" 200 OK
+[Mission 03cf4579] Step 1: Parsing mission objective
+[Mission 03cf4579] Step 2: Generating search queries and discovering organizations
+[OfflineSearchTool] Received query: healthcare AI vendor partnerships
+[Mission 03cf4579] Step 3: Filtering and inspecting organization websites
+[Mission 03cf4579] Step 4: Extracting and classifying evidence
+[Mission 03cf4579] Step 5: Analyzing outsourcing fit and opportunity alignment
+[Mission 03cf4579] Step 6: Calculating lead scores
+[Mission 03cf4579] Step 7: Finding decision makers and contact channels
+[Mission 03cf4579] Step 8: Drafting personalized outreach
+[Mission 03cf4579] Step 9: Queuing drafts for approval
+[Mission 03cf4579] Step 10: Writing final audit log
+INFO:     127.0.0.1:33228 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33240 - "GET /api/missions/03cf4579/progress HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33242 - "GET /api/organizations?mission_id=03cf4579 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42296 - "GET /api/missions/c993257d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44298 - "POST /api/missions HTTP/1.1" 200 OK
+[Mission faff80f2] Step 1: Parsing mission objective
+[Mission faff80f2] Step 2: Generating search queries and discovering organizations
+[OfflineSearchTool] Received query: healthcare AI company careers US OR UK
+[OfflineSearchTool] Received query: medical annotation outsourcing US OR UK
+[OfflineSearchTool] Received query: hospital digital transformation automation US OR UK
+[Mission faff80f2] Step 3: Filtering and inspecting organization websites
+[Mission faff80f2] Step 4: Extracting and classifying evidence
+[Mission faff80f2] Step 5: Analyzing outsourcing fit and opportunity alignment
+[Mission faff80f2] Step 6: Calculating lead scores
+[Mission faff80f2] Step 7: Finding decision makers and contact channels
+[Mission faff80f2] Step 8: Drafting personalized outreach
+[Mission faff80f2] Step 9: Queuing drafts for approval
+[Mission faff80f2] Step 10: Writing final audit log
+INFO:     127.0.0.1:51476 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:38054 - "GET /api/missions/faff80f2/progress HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53004 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:36860 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:47120 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52336 - "POST /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52340 - "POST /api/missions HTTP/1.1" 200 OK
+[Mission fac03aec] Step 1: Parsing mission objective
+[Mission fac03aec] Step 2: Generating search queries and discovering organizations
+INFO:     127.0.0.1:46646 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33780 - "GET /api/missions/fac03aec/progress HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59716 - "GET /api/audit-logs?limit=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37166 - "GET /health HTTP/1.1" 404 Not Found

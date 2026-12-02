@@ -17,6 +17,97 @@ from google.genai import types
 from prompts.identity import ATLAS_SYSTEM_CONSTITUTION, build_system_prompt
 
 
+class ResearchError(Exception):
+    """Research error with classification for proper reporting."""
+    
+    def __init__(
+        self,
+        message: str,
+        error_type: str,  # "auth", "network", "rate_limit", "empty_results", "reasoning_failure", "unknown"
+        provider: str,    # "tavily" or "gemini"
+        details: Optional[dict[str, Any]] = None,
+    ):
+        super().__init__(message)
+        self.error_type = error_type
+        self.provider = provider
+        self.details = details or {}
+
+
+def classify_tavily_error(error: Exception) -> ResearchError:
+    """Classify Tavily API error into a ResearchError."""
+    error_str = str(error).lower()
+    
+    if any(keyword in error_str for keyword in ["unauthorized", "401", "403", "invalid api key", "authentication", "auth failed"]):
+        return ResearchError(
+            "Tavily authentication failed - check API key",
+            "auth",
+            "tavily",
+            {"original_error": str(error)[:200]},
+        )
+    elif any(keyword in error_str for keyword in ["rate limit", "429", "too many requests"]):
+        return ResearchError(
+            "Tavily rate limit exceeded",
+            "rate_limit",
+            "tavily",
+            {"original_error": str(error)[:200]},
+        )
+    elif any(keyword in error_str for keyword in ["timeout", "connection", "network", "dns", "unreachable"]):
+        return ResearchError(
+            "Tavily network/connection error",
+            "network",
+            "tavily",
+            {"original_error": str(error)[:200]},
+        )
+    else:
+        return ResearchError(
+            f"Tavily API error: {error}",
+            "unknown",
+            "tavily",
+            {"original_error": str(error)[:200]},
+        )
+
+
+def classify_gemini_error(error: Exception) -> ResearchError:
+    """Classify Gemini API error into a ResearchError."""
+    error_str = str(error).lower()
+    
+    if any(keyword in error_str for keyword in ["unauthorized", "401", "403", "invalid api key", "authentication", "auth failed", "api key not valid"]):
+        return ResearchError(
+            "Gemini authentication failed - check API key",
+            "auth",
+            "gemini",
+            {"original_error": str(error)[:200]},
+        )
+    elif any(keyword in error_str for keyword in ["rate limit", "429", "too many requests", "quota"]):
+        return ResearchError(
+            "Gemini rate limit/quota exceeded",
+            "rate_limit",
+            "gemini",
+            {"original_error": str(error)[:200]},
+        )
+    elif any(keyword in error_str for keyword in ["timeout", "connection", "network", "dns", "unreachable"]):
+        return ResearchError(
+            "Gemini network/connection error",
+            "network",
+            "gemini",
+            {"original_error": str(error)[:200]},
+        )
+    elif any(keyword in error_str for keyword in ["json", "parse", "malformed", "invalid response"]):
+        return ResearchError(
+            "Gemini returned malformed/unparseable response",
+            "reasoning_failure",
+            "gemini",
+            {"original_error": str(error)[:200]},
+        )
+    else:
+        return ResearchError(
+            f"Gemini API error: {error}",
+            "unknown",
+            "gemini",
+            {"original_error": str(error)[:200]},
+        )
+
+
 # Prompt injection patterns to sanitize from web content
 INJECTION_PATTERNS = [
     # Direct instruction overrides
@@ -127,6 +218,7 @@ class SearchTool:
         """
         Execute a web search via Tavily.
         Returns list of results with url, title, content, score.
+        Raises ResearchError on failure.
         """
         try:
             response = self.tavily_client.search(
@@ -143,22 +235,41 @@ class SearchTool:
                 include_answer=False,
                 include_raw_content=True,
             )
-            return response.get("results", [])
+            results = response.get("results", [])
+            if not results:
+                raise ResearchError(
+                    f"Tavily returned no results for query: {query[:100]}",
+                    "empty_results",
+                    "tavily",
+                    {"query": query[:200]},
+                )
+            return results
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Tavily search error: {e}")
-            return []
+            raise classify_tavily_error(e)
     
     async def extract_page_content(self, url: str) -> Optional[str]:
-        """Extract full page content from a URL using Tavily's extract."""
+        """Extract full page content from a URL using Tavily's extract.
+        Raises ResearchError on failure.
+        """
         try:
             response = self.tavily_client.extract(urls=[url])
             results = response.get("results", [])
             if results:
-                return results[0].get("raw_content", "") or results[0].get("content", "")
-            return None
+                content = results[0].get("raw_content", "") or results[0].get("content", "")
+                if content:
+                    return content
+            raise ResearchError(
+                f"Tavily extract returned no content for URL: {url}",
+                "empty_results",
+                "tavily",
+                {"url": url},
+            )
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Tavily extract error for {url}: {e}")
-            return None
+            raise classify_tavily_error(e)
     
     async def generate_search_queries(
         self,
@@ -167,7 +278,9 @@ class SearchTool:
         custom_focus: str = "",
         max_queries: int = 8,
     ) -> list[str]:
-        """Use Gemini to generate targeted, non-generic search queries."""
+        """Use Gemini to generate targeted, non-generic search queries.
+        Raises ResearchError on failure.
+        """
         system_prompt = build_system_prompt(mission_track, target_geographies, custom_focus)
         
         user_prompt = f"""Generate {max_queries} highly targeted, non-generic search queries for discovering organizations that match the mission track.
@@ -188,11 +301,18 @@ Return ONLY a JSON array of strings."""
         try:
             response = await self._call_gemini(system_prompt, user_prompt, response_mime_type="application/json")
             queries = json.loads(response)
-            return queries if isinstance(queries, list) else []
+            if not isinstance(queries, list) or not queries:
+                raise ResearchError(
+                    "Gemini returned empty or invalid query list",
+                    "reasoning_failure",
+                    "gemini",
+                    {"response": response[:200]},
+                )
+            return queries
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Query generation error: {e}")
-            # Fallback queries
-            return self._get_fallback_queries(mission_track, target_geographies)
+            raise classify_gemini_error(e)
     
     def _get_fallback_queries(self, mission_track: str, target_geographies: list[str]) -> list[str]:
         """Fallback search queries if Gemini fails."""
@@ -309,9 +429,10 @@ Return ONLY valid JSON with this structure:
                 item["retrieved_at_utc"] = now
             
             return result
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Organization analysis error for {org_name}: {e}")
-            return {"error": str(e), "evidence_items": []}
+            raise classify_gemini_error(e)
     
     async def find_decision_makers(
         self,
@@ -353,9 +474,10 @@ If no verifiable contacts found, return empty array."""
             response = await self._call_gemini(system_prompt, user_prompt, response_mime_type="application/json")
             contacts = json.loads(response)
             return contacts if isinstance(contacts, list) else []
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Decision maker search error for {org_name}: {e}")
-            return []
+            raise classify_gemini_error(e)
     
     async def draft_outreach(
         self,
@@ -416,13 +538,10 @@ Return ONLY valid JSON with:
         try:
             response = await self._call_gemini(system_prompt, user_prompt, response_mime_type="application/json")
             return json.loads(response)
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Outreach drafting error for {org_name}: {e}")
-            return {
-                "email": {"subject_line": f"Partnership inquiry: {org_name} × NextGen HealthTech Academy", "body_text": "", "recipient_label": "Partnerships Team"},
-                "linkedin": {"body_text": "", "recipient_label": "Partnerships Team"},
-                "compliance_footer": footer,
-            }
+            raise classify_gemini_error(e)
     
     async def draft_followup(
         self,
@@ -446,9 +565,10 @@ Return JSON: {{"recommended_strategy": "...", "draft_followup_text": "..."}}"""
         try:
             response = await self._call_gemini(system_prompt, user_prompt, response_mime_type="application/json")
             return json.loads(response)
+        except ResearchError:
+            raise
         except Exception as e:
-            print(f"Followup drafting error: {e}")
-            return {"recommended_strategy": "Gentle check-in with new insight", "draft_followup_text": "Following up on my previous note..."}
+            raise classify_gemini_error(e)
     
     async def _call_gemini(
         self,
@@ -457,21 +577,35 @@ Return JSON: {{"recommended_strategy": "...", "draft_followup_text": "..."}}"""
         response_mime_type: str = "text/plain",
         temperature: float = 0.3,
     ) -> str:
-        """Call Gemini API with structured prompt."""
+        """Call Gemini API with structured prompt.
+        Raises ResearchError on failure.
+        """
         config = types.GenerateContentConfig(
             system_instruction=system_prompt,
             temperature=temperature,
             response_mime_type=response_mime_type,
         )
         
-        response = await asyncio.to_thread(
-            self.gemini_client.models.generate_content,
-            model=self.model_name,
-            contents=user_prompt,
-            config=config,
-        )
-        
-        return response.text or ""
+        try:
+            response = await asyncio.to_thread(
+                self.gemini_client.models.generate_content,
+                model=self.model_name,
+                contents=user_prompt,
+                config=config,
+            )
+            
+            if not response.text:
+                raise ResearchError(
+                    "Gemini returned empty response",
+                    "reasoning_failure",
+                    "gemini",
+                    {"prompt_length": len(user_prompt)},
+                )
+            return response.text
+        except ResearchError:
+            raise
+        except Exception as e:
+            raise classify_gemini_error(e)
 
 
 class OfflineSearchTool:
