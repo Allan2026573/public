@@ -1,8 +1,8 @@
-INFO:     Started server process [188]
+INFO:     Started server process [213]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 ATLAS AI initialized. Database ready at ./data/atlas.db
-INFO:     127.0.0.1:55400 - "GET /api/settings HTTP/1.1" 200 OK
-INFO:     127.0.0.1:48184 - "GET /api/missions/c993257d HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36522 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34172 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34184 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34190 - "GET /api/settings HTTP/1.1" 200 OK
