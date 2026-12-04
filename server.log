@@ -30,3 +30,15 @@ INFO:     127.0.0.1:55258 - "GET /health HTTP/1.1" 404 Not Found
 INFO:     127.0.0.1:36578 - "GET /health HTTP/1.1" 404 Not Found
 INFO:     127.0.0.1:54718 - "GET /health HTTP/1.1" 404 Not Found
 INFO:     127.0.0.1:45092 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40152 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:40372 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41568 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33470 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:39398 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:37296 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:38836 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54304 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:33736 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:42026 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34202 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34216 - "GET /health HTTP/1.1" 404 Not Found
