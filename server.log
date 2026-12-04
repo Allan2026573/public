@@ -6,3 +6,12 @@ ATLAS AI initialized. Database ready at ./data/atlas.db
 INFO:     127.0.0.1:34172 - "GET /health HTTP/1.1" 404 Not Found
 INFO:     127.0.0.1:34184 - "GET /api/settings HTTP/1.1" 200 OK
 INFO:     127.0.0.1:34190 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49902 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:53190 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51982 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:48878 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57984 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:53036 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:59766 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:45244 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58932 - "GET /health HTTP/1.1" 404 Not Found
